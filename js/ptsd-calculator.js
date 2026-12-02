@@ -79,8 +79,8 @@
     });
   }
 
-  /* ---------- 计算档位（查预计算表，不含模型系数） ---------- */
-  function computeTier() {
+  /* ---------- 计算下标（查预计算表，不含模型系数） ---------- */
+  function computeIndex() {
     let index = 0;
     PTSD_MODEL.variables.forEach(function (v, bit) {
       const el = document.getElementById("calc-" + v.id);
@@ -88,39 +88,32 @@
         index += Math.pow(2, bit);
       }
     });
-    return tierOf(index);
+    return index;
   }
 
-  /* ---------- 档位 → 结果区展示值 ---------- */
-  const TIER_VIEW = {
-    low:  { range: "< 30%",  bar: 15 },
-    med:  { range: "30%–70%", bar: 50 },
-    high: { range: "≥ 70%",  bar: 85 }
-  };
-
   /* ---------- 渲染结果（右侧面板，三档风险） ---------- */
-  function renderResult(tier, scroll) {
+  function renderResult(tier, index, scroll) {
     const empty = document.getElementById("result-empty");
     const content = document.getElementById("result-content");
     if (!content) return;
 
-    const view = TIER_VIEW[tier.key] || TIER_VIEW.med;
+    const pct = pctOf(index);
 
     // 徽章
     const badge = document.getElementById("result-badge");
     badge.textContent = tier.label + "人群";
     badge.className = "result-badge " + tier.key;
 
-    // 风险区间
+    // 风险百分比（取整）
     const probEl = document.getElementById("result-prob");
-    probEl.textContent = view.range;
+    probEl.textContent = pct;
     probEl.className = "prob-value " + tier.key;
 
     // 进度条
     const fill = document.getElementById("result-bar");
     fill.className = "prob-fill " + tier.key;
     requestAnimationFrame(function () {
-      fill.style.width = view.bar + "%";
+      fill.style.width = pct + "%";
     });
 
     // 提示文案
@@ -153,7 +146,8 @@
 
   /* ---------- 供问卷"生成评估结果"调用 ---------- */
   function renderRiskFromForm() {
-    renderResult(computeTier(), true);
+    const i = computeIndex();
+    renderResult(tierOf(i), i, true);
   }
 
   /* ---------- 初始化 ---------- */
@@ -164,7 +158,8 @@
     if (form) {
       form.addEventListener("submit", function (e) {
         e.preventDefault();
-        renderResult(computeTier(), true);
+        const i = computeIndex();
+        renderResult(tierOf(i), i, true);
       });
     }
 
@@ -173,7 +168,8 @@
       const el = document.getElementById("calc-" + v.id);
       if (el) {
         el.addEventListener("change", function () {
-          renderResult(computeTier(), false);
+          const i = computeIndex();
+          renderResult(tierOf(i), i, false);
         });
       }
     });
